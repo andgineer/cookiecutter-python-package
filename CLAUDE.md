@@ -68,11 +68,12 @@ Version format: `v{major}.{minor}.{build}`
 Located in `{{ cookiecutter.package_name }}/.github/workflows/`:
 
 - **ci.yml**: Main CI workflow
-  - Matrix build: Tests across Python 3.10, 3.11, 3.12 on Ubuntu, macOS, Windows
-  - Primary build: Publishes Allure reports, coverage to coveralls/codecov
+  - Matrix build: Tests across Python 3.12, 3.13 on Ubuntu and Windows, 3.13 only on macOS
+  - Primary build: Publishes coverage to coveralls/codecov
+  - Allure: Publishes the test report to GitHub Pages, waiting for a running docs deployment
   - Uses `uv sync --frozen` (uv) or `pip install -r requirements.dev.txt` (pip-tools)
 
-- **pip_publish.yml**: Triggered by version tags, publishes to PyPI
+- **pip_publish.yml**: Runs when CI completes, publishes to PyPI if CI is green and the commit has a version tag
 
 - **docs.yml**: Builds and publishes MkDocs documentation to GitHub Pages
 
