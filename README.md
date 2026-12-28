@@ -61,6 +61,15 @@ Enable GitHub Pages for your project's documentation:
 - Go to your GitHub repository's Settings.
 - In the 'Pages' section, set the source to the gh-pages branch.
 
+### CI on pull requests
+Tests and static checks run on every pull request to `main`. By default GitHub holds them for your approval
+if the author is a first-time contributor. To hold only authors who are new to GitHub, run in the project folder:
+
+```bash
+gh api -X PUT "repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval" \
+  -f approval_policy=first_time_contributors_new_to_github
+```
+
 ### Optional Configurations
 - Coveralls Integration: Activate your project on Coveralls.
 - Codecove: 
