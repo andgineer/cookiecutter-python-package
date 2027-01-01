@@ -13,5 +13,5 @@ to see all available options.
 
 !!! info "About"
     ![About](images/about.jpg)
-    [About][{{ cookiecutter.project_slug }}.__about__]
+    [About][{{ cookiecutter.project_slug }}.version]
 {% endif %}

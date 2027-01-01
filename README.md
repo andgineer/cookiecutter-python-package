@@ -14,7 +14,7 @@ This Cookiecutter template generates a Python project structured for package dev
 - **Badges in README**: Status badges for CI and coverage.
 - **Pre-commit Hooks**: Pre-configured hooks for code formatting and MyPy checks.
 - **Dependency Management**: Using pip-tools with automated updates in `pyproject.toml` or using `uv lock`.
-- **Version Management**: invoke commands for package version management.
+- **Version Management**: the Git tag is the version, set with invoke commands; no version file to commit.
 - **Documentation**: Multilanguage documentation with MkDocs Material, published on GitHub Pages.
 
 ## How to Use This Template
@@ -98,6 +98,10 @@ This also will update dependencies in the virtualenv.
 To activate autoformatting and mypy checks run `pre-commit install` in the root of the project.
 
 ### Publishing package in pip
-To publish the package on PyPi just set git tag with `make ver-feature` etc, 
-see `make help` for details. After that the Github action will publish the package on PyPi 
-and add link to the version into Github release.
+The Git tag `vX.Y.Z` is the version. To release the current commit, push it and run `inv ver-bug`, `inv ver-feature`
+or `inv ver-release` (`--dry-run` only previews the version). This only creates and pushes the tag.
+The Github action then waits for CI of that commit and, if it passed, publishes the package on PyPi
+and adds a Github release with the link to it. If CI failed, rerun it and then rerun the publish job.
+
+With Docker support the same tag also publishes the image to Docker Hub. Add the secrets
+`DOCKER_HUB_USERNAME` and `DOCKER_HUB_ACCESS_TOKEN`.

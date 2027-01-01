@@ -44,7 +44,7 @@ jobs:
       with:
         python-version: ${{ matrix.python-version }}
 {% endraw %}
-{% if cookiecutter.uv %}
+{% if cookiecutter.uv or cookiecutter.dependencies == "uv" %}
     - name: Install uv environment
       uses: andgineer/uv-venv@v3
 {% endif %}

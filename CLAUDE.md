@@ -45,24 +45,20 @@ When using pip-tools, `scripts/include_pyproject_requirements.py` syncs requirem
 Projects use **Invoke** (`tasks.py`): Python-based task runner with dynamic task generation
 
 It provides:
-- Version bumping: `ver-bug`, `ver-feature`, `ver-release`
+- Releases: `ver-bug`, `ver-feature`, `ver-release` (`--dry-run` only previews), `version`
 - Dependency updates: `reqs`
 - Documentation preview: `docs-en/etc`
 - Pre-commit: `pre`
 
 #### Version Management
-Version bumping workflow via `scripts/verup.sh`:
-1. Checks for uncommitted changes (must be clean)
-2. Finds latest version tag from git
-3. Increments version based on type (release/feature/bug)
-4. Updates `src/{{ cookiecutter.project_slug }}/__about__.py`
-5. Creates git commit and tag with changelog
-6. Pushes tag (triggers PyPI publish workflow)
-
-Version format: `v{major}.{minor}.{build}`
-- `release`: Increments major, resets minor and build
-- `feature`: Increments minor, resets build
-- `bug`: Increments build
+The Git tag `vX.Y.Z` is the version; no committed file holds it.
+- `invoke ver-*` runs `scripts/release.py`, which only tags the current pushed commit of `main`/`master`
+  and pushes that tag. A release has no commit or test run of its own.
+- The next version follows the highest `vX.Y.Z` tag; a project without tags starts from `v0.0.0`.
+- Any other commit builds as `<last release>+g<hash>`, which PyPI refuses. Without tags or Git data
+  (shallow CI checkouts, source archives) the version starts with `0.0`.
+- `src/{{ cookiecutter.project_slug }}/version.py` provides `__version__`: the installed version,
+  or the Git version of the checkout for an editable install.
 
 #### CI/CD Workflows
 Located in `{{ cookiecutter.package_name }}/.github/workflows/`:
@@ -73,7 +69,12 @@ Located in `{{ cookiecutter.package_name }}/.github/workflows/`:
   - Allure: Publishes the test report to GitHub Pages, waiting for a running docs deployment
   - Uses `uv sync --frozen` (uv) or `pip install -r requirements.dev.txt` (pip-tools)
 
-- **pip_publish.yml**: Runs when CI completes, publishes to PyPI if CI is green and the commit has a version tag
+- **pip_publish.yml**: Runs when a version tag is pushed. Runs no tests: it looks up the CI run of that
+  exact commit on the default branch, waits for it if needed, and publishes to PyPI only if it passed.
+  Creates the GitHub release on the pushed tag
+
+- **dockerhub.yml** (optional): Same trigger and the same `checks` job, pushes the image to Docker Hub.
+  It creates no GitHub release, because `pip_publish.yml` creates the one for this tag
 
 - **docs.yml**: Builds and publishes MkDocs documentation to GitHub Pages
 
@@ -127,11 +128,11 @@ With invoke:
 invoke reqs
 ```
 
-#### Version bumping and release
+#### Release
 ```bash
-make ver-feature  # or ver-bug, ver-release
-# Or: invoke ver-feature
+invoke ver-feature  # or ver-bug, ver-release; add --dry-run to preview
 ```
+After a failed or cancelled CI run, rerun CI, then the failed publish job.
 
 #### Preview documentation
 ```bash
@@ -147,17 +148,16 @@ The `post_gen_project.py` hook removes files based on cookiecutter choices. When
 
 ### Dynamic Task Generation
 In `tasks.py`, tasks are dynamically generated using factory functions:
-- `ver_task_factory()`: Creates version bump tasks for each type
+- `ver_task_factory()`: Creates release tasks for each type
 - `docs_task_factory()`: Creates docs preview tasks for each language
 - `docker_build_task_factory()`: Creates Docker build tasks when enabled
 
 ### Jinja2 Templating
 Use `{% raw %}...{% endraw %}` blocks in workflow files to preserve `${{ }}` GitHub Actions syntax.
 
-### Version Synchronization
-Version is stored in `src/{{ cookiecutter.project_slug }}/__about__.py` and used by:
-- hatchling build backend (reads via `tool.hatch.version.path`)
-- Invoke tasks (reads file directly)
+### Release Workflows
+The `checks` job is the same in `pip_publish.yml` and `dockerhub.yml`; change both together
+(the generated `tests/test_workflows.py` compares them).
 
 ## Configuration Files
 

@@ -44,6 +44,13 @@ For more information about a script run:
 
     invoke <script> --help
 
+# Release
+The Git tag `vX.Y.Z` is the version. To release the current pushed commit:
+
+    invoke ver-bug  # or ver-feature, ver-release; --dry-run only previews
+
+The tag is published after CI has passed for this commit.
+
 ## Coverage report
 * [Codecov](https://app.codecov.io/gh/andgineer/{{ cookiecutter.package_name }}/tree/main/src%2F{{ cookiecutter.project_slug }})
 * [Coveralls](https://coveralls.io/github/andgineer/{{ cookiecutter.package_name }})

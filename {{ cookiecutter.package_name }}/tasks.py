@@ -1,5 +1,6 @@
 import os
 import shutil
+import subprocess
 import sys
 from contextlib import contextmanager
 from pathlib import Path
@@ -29,21 +30,24 @@ DOCKER_FOLDERS = {"": "."}  # <image name>: <build context folder>
 BUILD_TASK_PREFIX = 'build'
 {% endif %}
 
+def project_version() -> str:
+    """Ask the project environment, as invoke itself may run from another one."""
+    code = "from {{ cookiecutter.project_slug }} import __version__; print(__version__)"
+    return subprocess.check_output(["python", "-c", code], text=True).strip()
+
+
 @task
 def version(_c: Context):
     """Show the current version."""
-    with open("src/{{ cookiecutter.project_slug }}/__about__.py", "r") as f:
-        version_line = f.readline()
-        version_num = version_line.split('"')[1]
-        print(version_num)
-        return version_num
+    print(project_version())
 
 
 def ver_task_factory(version_type: str):
     @task
-    def ver(c: Context):
-        """Bump the version."""
-        c.run(f"./scripts/verup.sh {version_type}")
+    def ver(c: Context, dry_run=False):
+        """Tag the current commit as the next version; --dry-run only previews it."""
+        suffix = " --dry-run" if dry_run else ""
+        c.run(f"python scripts/release.py {version_type}{suffix}")
 
     return ver
 
@@ -152,7 +156,7 @@ def docker_build_task_factory(name, target_dir):
         shared_scripts_dir = "../../docker-scripts"
         scripts_copy_dir = os.path.join(target_dir, '.setup-scripts')
         try:
-            args = ""
+            args = f" --build-arg VERSION={project_version()}"
             if os.path.exists(shared_scripts_dir):
                 os.makedirs(scripts_copy_dir, exist_ok=True)
                 shutil.copytree(shared_scripts_dir, scripts_copy_dir, dirs_exist_ok=True)
